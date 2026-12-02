@@ -1,0 +1,285 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>AeroQueue — Air Traffic Control Min-Heap Game</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+
+<body>
+  <div class="app-shell">
+    <header class="top-bar">
+      <div class="brand">
+        <span class="brand-icon" aria-hidden="true">🛫</span>
+        <div>
+          <h1>AeroQueue</h1>
+          <p class="subtitle">Air Traffic Control • Min-Heap Priority Queue</p>
+        </div>
+      </div>
+
+      <div class="top-actions">
+        <div class="mode-switch" role="group" aria-label="Game Mode">
+          <button id="modeCampaignBtn" class="mode-btn active" data-mode="campaign"
+            title="Survive 15 safe landings to win">
+            Campaign (15)
+          </button>
+          <button id="modeEndlessBtn" class="mode-btn" data-mode="endless" title="Endless ATC shift until 0 hearts">
+            Endless
+          </button>
+        </div>
+        <button id="restartBtn" class="btn btn-secondary" title="Start a fresh shift">
+          ↻ New Shift
+        </button>
+      </div>
+    </header>
+
+    <main class="main-workspace">
+
+      <section class="canvas-panel" aria-label="Airspace and Runway">
+        <canvas id="airportCanvas"></canvas>
+
+        <div id="alertToast" class="alert-toast hidden" role="status" aria-live="polite"></div>
+
+        <div class="sky-legend">
+          <span class="legend-chip emergency">🚨 Emergency (&lt;0 key)</span>
+          <span class="legend-chip low-fuel">🟠 Low Fuel (&le;30%)</span>
+          <span class="legend-chip normal">🟢 Normal</span>
+        </div>
+
+
+        <div id="pauseOverlay" class="pause-overlay hidden">
+          <div class="pause-badge">
+            <span>⏸</span>
+            <div>
+              <strong>AIRSPACE PAUSED</strong>
+              <small>Press Resume or test Min-Heap CRUD below</small>
+            </div>
+          </div>
+        </div>
+      </section>
+      <aside class="sidebar-panel" aria-label="ATC Controls and Priority Queue">
+        <div class="hud-card">
+          <div class="hud-row">
+            <div class="stat-box">
+              <span class="stat-label">LIVES</span>
+              <div id="heartsDisplay" class="hearts-display" aria-label="3 lives remaining">
+                ❤️❤️❤️
+              </div>
+            </div>
+            <div class="stat-box">
+              <span class="stat-label">SCORE</span>
+              <div id="scoreDisplay" class="stat-value">0</div>
+            </div>
+            <div class="stat-box">
+              <span class="stat-label" id="roundLabel">LANDED</span>
+              <div id="roundDisplay" class="stat-value">0 / 15</div>
+            </div>
+            <div class="stat-box">
+              <span class="stat-label">TIME</span>
+              <div id="timeDisplay" class="stat-value">00:00</div>
+            </div>
+          </div>
+          <div class="land-action-bar">
+            <div class="selected-pill">
+              <span class="selected-label">SELECTED</span>
+              <strong id="selectedPlaneLabel">None — click a plane</strong>
+            </div>
+            <button id="landBtn" class="btn btn-land" disabled>
+              🛬 LAND
+            </button>
+          </div>
+          <div class="controls-row">
+            <button id="pauseBtn" class="btn btn-control" title="Pause or Resume simulation (P)">
+              ⏸ Pause
+            </button>
+            <button id="speedBtn" class="btn btn-control" title="Cycle simulation speed">
+              ⚡ 1x
+            </button>
+            <button id="hintBtn" class="btn btn-control active" title="Highlight Min-Heap root (extractMin target)">
+              💡 Hint: ON
+            </button>
+            <button id="muteBtn" class="btn btn-control" title="Toggle Web Audio sound effects">
+              🔊 Sound
+            </button>
+          </div>
+        </div>
+        <section class="queue-section">
+          <div class="queue-header">
+            <div>
+              <h2>Live Priority Queue</h2>
+              <p class="queue-caption">Ordered via Min-Heap <code>extractMin()</code></p>
+            </div>
+            <span id="airborneCountBadge" class="count-badge">0 airborne</span>
+          </div>
+
+          <div id="queueList" class="queue-list" role="list">
+          </div>
+        </section>
+      </aside>
+    </main>
+    <section class="crud-drawer" id="crudDrawer">
+      <button id="crudToggleBtn" class="crud-toggle-bar" aria-expanded="false" aria-controls="crudBody">
+        <span class="crud-toggle-title">
+          🛠️ <strong>ATC Dispatch / Heap CRUD Panel</strong>
+          <span class="crud-tag">DSA Testing &amp; Sandbox</span>
+        </span>
+        <span class="crud-toggle-right">
+          <span id="heapInvariantBadge" class="invariant-badge valid">✔ Min-Heap Valid</span>
+          <span id="crudChevron" class="chevron">▲ Open</span>
+        </span>
+      </button>
+
+      <div id="crudBody" class="crud-body hidden">
+        <div class="crud-toolbar">
+          <label class="sandbox-toggle">
+            <input type="checkbox" id="sandboxModeCheckbox" />
+            <span><strong>Sandbox Freeze</strong> (pause fuel burn &amp; auto-spawning while testing heap
+              operations)</span>
+          </label>
+          <span class="crud-formula">
+            Priority Key: <code>EMERGENCY = fuel - 1000</code> • <code>LOW_FUEL / NORMAL = fuel</code> (Lower = Higher
+            Priority)
+          </span>
+        </div>
+
+        <div class="crud-grid">
+          <div class="crud-card">
+            <h3>1. Create (<code>INSERT</code>)</h3>
+            <form id="crudInsertForm" class="crud-form">
+              <div class="form-row">
+                <label>
+                  Flight ID
+                  <input type="text" id="insertIdInput" placeholder="e.g. SKY-777" maxlength="10" required />
+                </label>
+                <label>
+                  Airline
+                  <select id="insertAirlineSelect">
+                    <option value="Air India">Air India</option>
+                    <option value="IndiGo">IndiGo</option>
+                    <option value="SkyJet">SkyJet</option>
+                    <option value="Vistara">Vistara</option>
+                    <option value="SpiceWing">SpiceWing</option>
+                    <option value="AeroNova">AeroNova</option>
+                  </select>
+                </label>
+              </div>
+              <div class="form-row">
+                <label>
+                  Fuel %
+                  <input type="number" id="insertFuelInput" min="1" max="100" value="45" required />
+                </label>
+                <label>
+                  Status
+                  <select id="insertStatusSelect">
+                    <option value="NORMAL">Normal (auto Low if &le;30%)</option>
+                    <option value="EMERGENCY">🚨 Emergency</option>
+                  </select>
+                </label>
+              </div>
+              <button type="submit" class="btn btn-crud-insert">+ INSERT Plane</button>
+            </form>
+          </div>
+          <div class="crud-card">
+            <h3>2. Update (<code>UPDATE PRIORITY</code>)</h3>
+            <form id="crudUpdateForm" class="crud-form">
+              <label>
+                Target Airborne Plane
+                <select id="updateTargetSelect"></select>
+              </label>
+              <div class="form-row">
+                <label>
+                  New Fuel %
+                  <input type="number" id="updateFuelInput" min="1" max="100" value="25" required />
+                </label>
+                <label class="checkbox-label">
+                  <span>Emergency Status</span>
+                  <span class="toggle-inline">
+                    <input type="checkbox" id="updateEmergencyCheckbox" />
+                    <span>🚨 EMERGENCY</span>
+                  </span>
+                </label>
+              </div>
+              <button type="submit" class="btn btn-crud-update">↻ UPDATE &amp; Re-Heapify</button>
+            </form>
+          </div>
+          <div class="crud-card">
+            <h3>3. Delete (<code>CANCEL / DIVERT</code>)</h3>
+            <form id="crudDeleteForm" class="crud-form">
+              <label>
+                Plane by Flight ID
+                <select id="deleteTargetSelect"></select>
+              </label>
+              <p class="crud-help">
+                Removes the selected flight from the binary heap and restores the Min-Heap invariant via
+                <code>bubbleUp</code> / <code>bubbleDown</code>.
+              </p>
+              <button type="submit" class="btn btn-crud-delete">✕ DIVERT / DELETE</button>
+            </form>
+          </div>
+          <div class="crud-card crud-card-wide">
+            <div class="heap-view-header">
+              <h3>4. Read (<code>VIEW HEAP ARRAY [0..n-1]</code>)</h3>
+              <span class="heap-index-hint">Parent: <code>⌊(i-1)/2⌋</code> • Children: <code>2i+1, 2i+2</code></span>
+            </div>
+            <div id="heapArrayContainer" class="heap-array-container">
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+  </div>
+  <div id="reportModal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="reportTitle">
+    <div class="modal-card">
+      <div class="modal-header">
+        <div>
+          <span id="reportBadge" class="report-badge">SHIFT COMPLETE</span>
+          <h2 id="reportTitle">Final ATC Report</h2>
+        </div>
+        <div id="reportTrophy" class="report-trophy">🏆</div>
+      </div>
+
+      <p id="reportSubtitle" class="report-subtitle"></p>
+
+      <div class="report-stats-grid">
+        <div class="report-stat">
+          <span>Total Score</span>
+          <strong id="reportScore">0</strong>
+        </div>
+        <div class="report-stat">
+          <span>Survival Time</span>
+          <strong id="reportTime">00:00</strong>
+        </div>
+        <div class="report-stat">
+          <span>Correct Landings</span>
+          <strong id="reportCorrect" class="text-green">0</strong>
+        </div>
+        <div class="report-stat">
+          <span>Wrong / Fuel Crashes</span>
+          <strong id="reportErrors" class="text-red">0 (0 / 0)</strong>
+        </div>
+      </div>
+
+      <div class="report-log-section">
+        <div class="report-log-header">
+          <h3>Heap Operation Log</h3>
+          <span id="reportLogCount">0 operations</span>
+        </div>
+        <div id="reportLogList" class="report-log-list">
+        </div>
+      </div>
+
+      <div class="modal-actions">
+        <button id="modalPlayCampaignBtn" class="btn btn-land">🛫 New Campaign (15)</button>
+        <button id="modalPlayEndlessBtn" class="btn btn-secondary">∞ Endless Mode</button>
+        <button id="modalCloseInspectBtn" class="btn btn-control">Inspect Board</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="minHeap.js"></script>
+  <script src="game.js"></script>
+</body>
+
+</html>
