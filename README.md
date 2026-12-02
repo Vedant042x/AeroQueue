@@ -1,4 +1,5 @@
 # 🛫 AeroQueue — Air Traffic Control Min-Heap Game
+Preview: https://aeroqueue-rho.vercel.app
 
 **AeroQueue** is an interactive 2D Air Traffic Control (ATC) puzzle game built with HTML5 Canvas, CSS3, and modular JavaScript. Players schedule aircraft landings using a custom **Min-Heap Priority Queue** implemented from scratch (without `Array.prototype.sort`).
 
@@ -16,10 +17,6 @@
   - Collapsible bottom drawer to test **`INSERT`**, **`VIEW HEAP ARRAY [0..n-1]`**, **`UPDATE PRIORITY`** (`bubbleUp()` / `bubbleDown()`), and **`DIVERT / DELETE`** live, plus a **Sandbox Freeze** toggle to pause fuel drain and auto-spawning.
 - **Final ATC Report Modal**
   - Summarizes total score, survival time, correct landings vs. wrong landings / fuel crashes, and the full step-by-step Heap Operation Log (`INSERT`, `EXTRACT-MIN`, `UPDATE`, `DELETE`).
-
-## 🚀 Running Locally
-
-Open `index.html` directly in any modern web browser (no build step or external assets required), or serve the folder with any static HTTP server.
 
 ## 📁 Project Structure
 
